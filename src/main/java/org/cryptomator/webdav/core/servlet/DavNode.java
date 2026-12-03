@@ -8,8 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.Splitter;
-import com.google.common.collect.Iterables;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.lock.*;
 import org.apache.jackrabbit.webdav.property.*;
@@ -73,7 +71,8 @@ abstract class DavNode implements DavResource {
 
 	@Override
 	public String getDisplayName() {
-		return Iterables.getLast(Splitter.on('/').omitEmptyStrings().split(getResourcePath()));
+		String resourcePath = getResourcePath();
+		return resourcePath.substring(resourcePath.lastIndexOf('/') + 1);
 	}
 
 	@Override

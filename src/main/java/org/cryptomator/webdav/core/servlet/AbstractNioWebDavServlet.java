@@ -8,8 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.Predicates;
-import com.google.common.collect.Iterators;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.header.IfHeader;
 import org.apache.jackrabbit.webdav.lock.ActiveLock;
@@ -25,6 +23,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,16 +46,35 @@ public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 	@Override
 	protected boolean isPreconditionValid(WebdavRequest request, DavResource resource) {
 		IfHeader ifHeader = new IfHeader(request);
-		if (ifHeader.hasValue() && Iterators.all(ifHeader.getAllTokens(), Predicates.equalTo(NO_LOCK))) {
+		if (ifHeader.hasValue() && allEqual(ifHeader.getAllTokens(), NO_LOCK)) {
 			// https://tools.ietf.org/html/rfc4918#section-10.4.8:
 			// "DAV:no-lock" is known to never represent a current lock token.
 			return false;
-		} else if (ifHeader.hasValue() && Iterators.any(ifHeader.getAllNotTokens(), Predicates.equalTo(NO_LOCK))) {
+		} else if (ifHeader.hasValue() && anyEqual(ifHeader.getAllNotTokens(), NO_LOCK)) {
 			// by applying "Not" to a state token that is known not to be current, the Condition always evaluates to true.
 			return true;
 		} else {
 			return request.matchesIfHeader(resource);
 		}
+	}
+
+	// true if all elements equal the given value, including if there are none
+	private static boolean allEqual(Iterator<String> elements, String value) {
+		while (elements.hasNext()) {
+			if (!value.equals(elements.next())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean anyEqual(Iterator<String> elements, String value) {
+		while (elements.hasNext()) {
+			if (value.equals(elements.next())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

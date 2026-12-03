@@ -16,6 +16,12 @@ Changes to prior versions can be found on the [Github release page](https://gith
     * Replaced `javax.servlet:javax.servlet-api` 4.0.1 by `jakarta.servlet:jakarta.servlet-api` 6.0.0
     * Replaced `org.apache.jackrabbit:jackrabbit-webdav` 2.22.5 by its jakarta repackaging `org.cryptomator:jackrabbit-webdav-jakarta` 2.22.5
 
+### Removed
+* Dependency `com.google.guava:guava`
+
+### Fixed
+* `PROPFIND` requests with `<propname/>` on a folder failed with an `UnsupportedOperationException`
+
 
 ## [1.2.15] - 2026-10-08
 
