@@ -43,6 +43,10 @@ public class MacChunkedPutCompatibilityFilter implements HttpFilter {
 				response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid X-Expected-Entity-Length");
 				return;
 			}
+			if (expectedEntitiyLength < 0) {
+				response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Negative X-Expected-Entity-Length");
+				return;
+			}
 			chain.doFilter(new PutRequestWithBoundedInputStream(request, expectedEntitiyLength), response);
 		} else {
 			chain.doFilter(request, response);

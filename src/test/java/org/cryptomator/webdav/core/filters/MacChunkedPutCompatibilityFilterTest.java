@@ -81,6 +81,17 @@ public class MacChunkedPutCompatibilityFilterTest {
 		Mockito.verifyNoMoreInteractions(chain);
 	}
 
+	@Test
+	public void testNegativeXExpectedEntityLengthHeader() throws IOException, ServletException {
+		Mockito.doReturn("PUT").when(request).getMethod();
+		Mockito.doReturn("chunked").when(request).getHeader("Transfer-Encoding");
+		Mockito.doReturn("-1").when(request).getHeader("X-Expected-Entity-Length");
+		filter.doFilter(request, response, chain);
+
+		Mockito.verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST, "Negative X-Expected-Entity-Length");
+		Mockito.verifyNoMoreInteractions(chain);
+	}
+
 	/* actual input stream testing */
 
 	@Test
