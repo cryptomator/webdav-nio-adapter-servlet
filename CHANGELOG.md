@@ -15,6 +15,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * **[BREAKING]** Migrate from `javax.servlet` to `jakarta.servlet` namespace, requiring a Servlet 6.0 (Jakarta EE 10) container or newer
     * Replaced `javax.servlet:javax.servlet-api` 4.0.1 by `jakarta.servlet:jakarta.servlet-api` 6.0.0
     * Replaced `org.apache.jackrabbit:jackrabbit-webdav` 2.22.5 by its jakarta repackaging `org.cryptomator:jackrabbit-webdav-jakarta` 2.22.5
+* `COPY` of a folder copies contained symbolic links as links instead of their targets; if a link or other special file can't be copied, it is skipped with a warning in the log
 
 ### Removed
 * Dependency `com.google.guava:guava`
