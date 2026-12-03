@@ -56,11 +56,13 @@ public class DavResourceFactoryImplTest {
 		Assertions.assertEquals(DavServletResponse.SC_NOT_FOUND, e.getErrorCode());
 	}
 
+	// e.g. an absolute Windows path like "C:\outside\file.txt", which root.resolve() returns as is
 	@Test
-	public void testAbsolutePathOutsideRootIsRejected() {
-		DavLocatorImpl locator = locator(outside.resolve("file.txt").toString());
+	public void testPathResolvedOutsideRootIsRejected() {
+		DavResourceFactoryImpl escapingFactory = new DavResourceFactoryImpl(url -> url.equals("escape") ? outside.resolve("file.txt") : root.resolve(url));
+		DavLocatorImpl locator = locator("escape");
 
-		DavException e = Assertions.assertThrows(DavException.class, () -> factory.createResource(locator, null));
+		DavException e = Assertions.assertThrows(DavException.class, () -> escapingFactory.createResource(locator, null));
 		Assertions.assertEquals(DavServletResponse.SC_NOT_FOUND, e.getErrorCode());
 	}
 
