@@ -21,6 +21,7 @@ Changes to prior versions can be found on the [Github release page](https://gith
 
 ### Fixed
 * `PROPFIND` requests with `<propname/>` on a folder failed with an `UnsupportedOperationException`
+* Requests could access files outside the root directory via absolute paths or `.`/`..` path segments
 
 
 ## [1.2.15] - 2026-10-08

@@ -37,7 +37,11 @@ public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 	private final DavResourceFactoryImpl davResourceFactory = new DavResourceFactoryImpl(this::resolveUrl);
 
 	/**
-	 * @param relativeUrl An url
+	 * Resolves a URL relative to the served root directory to a path.
+	 * <p>
+	 * The empty URL {@code ""} must resolve to the root directory itself. Requests for paths outside of it, i.e. absolute paths or paths containing {@code .} or {@code ..} segments, are answered with {@code 404 Not Found}.
+	 *
+	 * @param relativeUrl An url relative to the root directory, e.g. {@code foo/bar.txt}
 	 * @return A path
 	 * @throws IllegalArgumentException If no path could be found for the given url.
 	 */

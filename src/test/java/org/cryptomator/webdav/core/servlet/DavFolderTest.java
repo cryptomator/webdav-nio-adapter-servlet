@@ -47,6 +47,19 @@ public class DavFolderTest {
 	}
 
 	@Test
+	public void testRemoveMemberDoesNotFollowSymlinks() throws IOException, DavException {
+		Path outside = Files.createDirectory(tmpDir.resolve("outside"));
+		Path outsideFile = Files.writeString(outside.resolve("file.txt"), "foo");
+		Path dir = Files.createDirectory(tmpDir.resolve("dir"));
+		SymlinkTestUtil.createSymlinkOrSkip(dir.resolve("link"), outside);
+
+		folder(tmpDir).removeMemberInternal(folder(dir));
+
+		Assertions.assertTrue(Files.notExists(dir));
+		Assertions.assertTrue(Files.exists(outsideFile));
+	}
+
+	@Test
 	public void testRemoveNonExistingMember() {
 		DavFolder parent = folder(tmpDir);
 		DavFolder member = folder(tmpDir.resolve("missing"));
