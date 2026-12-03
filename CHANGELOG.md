@@ -8,10 +8,13 @@ The changelog starts with version 1.2.10.
 Changes to prior versions can be found on the [Github release page](https://github.com/cryptomator/webdav-nio-adapter-servlet/releases).
 
 
-## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/1.2.13...HEAD)
+## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/1.2.15...HEAD)
 
 ### Changed
 * **[BREAKING]** Update release target to JDK 25
+* **[BREAKING]** Migrate from `javax.servlet` to `jakarta.servlet` namespace, requiring a Servlet 6.0 (Jakarta EE 10) container or newer
+    * Replaced `javax.servlet:javax.servlet-api` 4.0.1 by `jakarta.servlet:jakarta.servlet-api` 6.0.0
+    * Replaced `org.apache.jackrabbit:jackrabbit-webdav` 2.22.5 by its jakarta repackaging `org.cryptomator:jackrabbit-webdav-jakarta` 2.22.5
 
 
 ## [1.2.15] - 2026-10-08
