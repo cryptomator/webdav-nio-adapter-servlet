@@ -8,8 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.filters;
 
-import com.google.common.io.ByteStreams;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -18,7 +16,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.InputStream;
 
 /**
  * If a PUT request with chunked transfer encoding and a X-Expected-Entity-Length header field is sent,
@@ -73,14 +70,14 @@ public class MacChunkedPutCompatibilityFilter implements HttpFilter {
 	 */
 	private static class BoundedServletInputStream extends ServletInputStream {
 
-		private final InputStream boundedIn;
 		private final ServletInputStream servletIn;
+		private long remaining;
 		private boolean reachedEof = false;
 		private ReadListener readListener;
 
 		public BoundedServletInputStream(ServletInputStream delegate, long limit) {
-			this.boundedIn = ByteStreams.limit(delegate, limit);
 			this.servletIn = delegate;
+			this.remaining = limit;
 		}
 
 		private void reachedEof() throws IOException {
@@ -94,28 +91,34 @@ public class MacChunkedPutCompatibilityFilter implements HttpFilter {
 
 		@Override
 		public long skip(long n) throws IOException {
-			return boundedIn.skip(n);
+			long skipped = servletIn.skip(Math.min(n, remaining));
+			remaining -= skipped;
+			return skipped;
 		}
 
 		@Override
 		public int available() throws IOException {
-			return boundedIn.available();
+			return (int) Math.min(servletIn.available(), remaining);
 		}
 
 		@Override
 		public int read(byte[] b, int off, int len) throws IOException {
-			int read = boundedIn.read(b, off, len);
+			int read = remaining == 0 ? -1 : servletIn.read(b, off, (int) Math.min(len, remaining));
 			if (read == -1) {
 				reachedEof();
+			} else {
+				remaining -= read;
 			}
 			return read;
 		}
 
 		@Override
 		public int read() throws IOException {
-			int aByte = boundedIn.read();
+			int aByte = remaining == 0 ? -1 : servletIn.read();
 			if (aByte == -1) {
 				reachedEof();
+			} else {
+				remaining--;
 			}
 			return aByte;
 		}
