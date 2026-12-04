@@ -37,11 +37,35 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 	}
 
 	private Path resolveUrl(String relativeUrl) throws DavException {
+		Path root;
+		Path path;
 		try {
-			return urlResolver.apply(relativeUrl);
+			root = urlResolver.apply("");
+			path = urlResolver.apply(relativeUrl);
 		} catch (IllegalArgumentException e) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND, e.getMessage(), e, null);
 		}
+		if (!isWithinRoot(root, path)) {
+			throw new DavException(DavServletResponse.SC_NOT_FOUND);
+		}
+		return path;
+	}
+
+	// prevents leaving the root via an absolute path or "." and ".." segments, which neither servlet containers nor jackrabbit reliably remove from the URL
+	static boolean isWithinRoot(Path root, Path path) {
+		// compared as absolute paths, since the empty path "" as root has a name element of its own, which the paths resolved from it don't share
+		Path absoluteRoot = root.toAbsolutePath();
+		Path absolutePath = path.toAbsolutePath();
+		if (!absolutePath.startsWith(absoluteRoot)) {
+			return false;
+		}
+		for (int i = absoluteRoot.getNameCount(); i < absolutePath.getNameCount(); i++) {
+			String name = absolutePath.getName(i).toString();
+			if (name.equals(".") || name.equals("..")) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override
