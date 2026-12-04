@@ -8,7 +8,7 @@ The changelog starts with version 1.2.10.
 Changes to prior versions can be found on the [Github release page](https://github.com/cryptomator/webdav-nio-adapter-servlet/releases).
 
 
-## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/1.2.15...HEAD)
+## [2.0.0](https://github.com/cryptomator/webdav-nio-adapter-servlet/releases/tag/2.0.0) - 2026-12-04
 
 ### Changed
 * **[BREAKING]** Update release target to JDK 25
