@@ -1,5 +1,4 @@
 module org.cryptomator.frontend.webdav.servlet {
-	requires com.google.common;
 	requires java.xml;
 	requires org.slf4j;
 
