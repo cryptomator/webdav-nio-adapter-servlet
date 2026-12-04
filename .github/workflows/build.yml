@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/build.yml'
       - 'pom.xml'
+      - 'mvnw'
       - '.mvn/wrapper/maven-wrapper.properties'
       - 'src/**'
   pull_request:
