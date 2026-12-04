@@ -8,7 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.io.ByteStreams;
 import org.apache.jackrabbit.webdav.DavServletResponse;
 import org.apache.jackrabbit.webdav.DavSession;
 import org.apache.jackrabbit.webdav.io.OutputContext;
@@ -34,6 +33,7 @@ import java.util.Optional;
 class DavFileWithRange extends DavFile {
 
 	private static final String CONTENT_RANGE_HEADER = "Content-Range";
+	private static final int BUFFER_SIZE = 16 * 1024;
 
 	private final ByteRange reqRange;
 
@@ -66,8 +66,14 @@ class DavFileWithRange extends DavFile {
 		outputContext.setProperty(X_CONTENT_TYPE_OPTIONS_HEADER, X_CONTENT_TYPE_OPTIONS_VALUE);
 		try (SeekableByteChannel src = Files.newByteChannel(path, StandardOpenOption.READ); OutputStream out = outputContext.getOutputStream()) {
 			src.position(firstByte);
-			InputStream limitedIn = ByteStreams.limit(Channels.newInputStream(src), rangeLength);
-			ByteStreams.copy(limitedIn, out);
+			InputStream in = Channels.newInputStream(src);
+			byte[] buffer = new byte[BUFFER_SIZE];
+			long remaining = rangeLength;
+			int read;
+			while (remaining > 0 && (read = in.read(buffer, 0, (int) Math.min(buffer.length, remaining))) != -1) {
+				out.write(buffer, 0, read);
+				remaining -= read;
+			}
 		}
 	}
 

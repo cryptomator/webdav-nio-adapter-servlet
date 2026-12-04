@@ -8,11 +8,18 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Arrays;
+import java.util.stream.Stream;
 
 class CopyingFileVisitor extends SimpleFileVisitor<Path> {
+
+	private static final Logger LOG = LoggerFactory.getLogger(CopyingFileVisitor.class);
 
 	private final Path srcDir;
 	private final Path dstDir;
@@ -21,7 +28,8 @@ class CopyingFileVisitor extends SimpleFileVisitor<Path> {
 	public CopyingFileVisitor(Path srcDir, Path dstDir, CopyOption... options) {
 		this.srcDir = srcDir;
 		this.dstDir = dstDir;
-		this.options = options;
+		// symbolic links are copied as links, not their targets
+		this.options = Stream.concat(Arrays.stream(options), Stream.of(LinkOption.NOFOLLOW_LINKS)).toArray(CopyOption[]::new);
 	}
 
 	@Override
@@ -36,7 +44,15 @@ class CopyingFileVisitor extends SimpleFileVisitor<Path> {
 	public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
 		Path relativePath = srcDir.relativize(file);
 		Path resolvedPath = dstDir.resolve(relativePath);
-		Files.copy(file, resolvedPath, options);
+		try {
+			Files.copy(file, resolvedPath, options);
+		} catch (IOException e) {
+			if (attrs.isRegularFile()) {
+				throw e;
+			}
+			// symbolic links and other special files don't show up in folder listings, so failing to copy them doesn't fail the whole copy
+			LOG.warn("Failed to copy unsupported node {}: {}", file, e.toString());
+		}
 		return FileVisitResult.CONTINUE;
 	}
 

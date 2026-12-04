@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      # must match the one org.cryptomator:jackrabbit-webdav-jakarta is built against
+      - dependency-name: "jakarta.servlet:jakarta.servlet-api"
     groups:
       maven-dependencies:
         patterns:
