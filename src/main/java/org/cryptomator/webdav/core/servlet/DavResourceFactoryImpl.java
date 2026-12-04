@@ -52,12 +52,15 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 	}
 
 	// prevents leaving the root via an absolute path or "." and ".." segments, which neither servlet containers nor jackrabbit reliably remove from the URL
-	private static boolean isWithinRoot(Path root, Path path) {
-		if (!path.startsWith(root)) {
+	static boolean isWithinRoot(Path root, Path path) {
+		// compared as absolute paths, since the empty path "" as root has a name element of its own, which the paths resolved from it don't share
+		Path absoluteRoot = root.toAbsolutePath();
+		Path absolutePath = path.toAbsolutePath();
+		if (!absolutePath.startsWith(absoluteRoot)) {
 			return false;
 		}
-		for (int i = root.getNameCount(); i < path.getNameCount(); i++) {
-			String name = path.getName(i).toString();
+		for (int i = absoluteRoot.getNameCount(); i < absolutePath.getNameCount(); i++) {
+			String name = absolutePath.getName(i).toString();
 			if (name.equals(".") || name.equals("..")) {
 				return false;
 			}

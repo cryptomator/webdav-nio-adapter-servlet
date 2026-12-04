@@ -56,6 +56,13 @@ public class DavResourceFactoryImplTest {
 		Assertions.assertEquals(DavServletResponse.SC_NOT_FOUND, e.getErrorCode());
 	}
 
+	@Test
+	public void testEmptyRootContainsResolvedPaths() {
+		Path emptyRoot = Path.of("");
+
+		Assertions.assertTrue(DavResourceFactoryImpl.isWithinRoot(emptyRoot, emptyRoot.resolve("dir/file.txt")));
+	}
+
 	// e.g. an absolute Windows path like "C:\outside\file.txt", which root.resolve() returns as is
 	@Test
 	public void testPathResolvedOutsideRootIsRejected() {
