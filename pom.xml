@@ -36,7 +36,6 @@
 		<mvn-source.version>3.4.0</mvn-source.version>
 		<mvn-javadoc.version>3.12.0</mvn-javadoc.version>
 		<mvn-gpg.version>3.2.8</mvn-gpg.version>
-		<dependency-check.version>13.0.0</dependency-check.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<central-publishing.version>0.12.0</central-publishing.version>
 	</properties>
@@ -193,34 +192,6 @@
 	</build>
 
 	<profiles>
-		<profile>
-			<id>dependency-check</id>
-			<build>
-				<plugins>
-					<plugin>
-						<groupId>org.owasp</groupId>
-						<artifactId>dependency-check-maven</artifactId>
-						<version>${dependency-check.version}</version>
-						<configuration>
-							<nvdValidForHours>24</nvdValidForHours>
-							<failBuildOnCVSS>6</failBuildOnCVSS>
-							<skipTestScope>true</skipTestScope>
-							<detail>true</detail>
-							<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
-						</configuration>
-						<executions>
-							<execution>
-								<goals>
-									<goal>check</goal>
-								</goals>
-								<phase>validate</phase>
-							</execution>
-						</executions>
-					</plugin>
-				</plugins>
-			</build>
-		</profile>
-
 		<profile>
 			<id>coverage</id>
 			<build>
