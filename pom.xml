@@ -18,6 +18,7 @@
 	<properties>
 		<argLine></argLine>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.build.outputTimestamp>2026-12-04T00:00:00Z</project.build.outputTimestamp>
 
 		<!-- dependencies -->
 		<servlet.version>6.0.0</servlet.version>

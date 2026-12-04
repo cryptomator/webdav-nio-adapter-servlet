@@ -2,6 +2,11 @@ name: Publish to Maven Central
 
 on:
   workflow_call:
+    inputs:
+      build-timestamp:
+        description: 'Value for project.build.outputTimestamp, so that the jars match those of the calling build'
+        required: true
+        type: string
     secrets:
       MAVEN_CENTRAL_USERNAME:
         required: true
@@ -60,8 +65,10 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
       - name: Deploy to Maven Central
-        run: ./mvnw deploy -B -Psign,deploy-central --no-transfer-progress
+        # manual runs have no build-timestamp input and use the current time
+        run: ./mvnw deploy -B -Psign,deploy-central --no-transfer-progress -Dproject.build.outputTimestamp="${BUILD_TIMESTAMP:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
         env:
+          BUILD_TIMESTAMP: ${{ inputs.build-timestamp }}
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
