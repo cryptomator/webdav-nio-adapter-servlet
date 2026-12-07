@@ -23,9 +23,7 @@
 
 		<!-- dependencies -->
 		<servlet.version>6.0.0</servlet.version>
-		<jackrabbit.version>2.22.5</jackrabbit.version>
-		<httpclient.version>4.5.14</httpclient.version>
-		<httpcore.version>4.4.16</httpcore.version>
+		<jackrabbit.version>2.22.5.1</jackrabbit.version>
 		<slf4j.version>2.0.20</slf4j.version>
 
 		<!-- test dependencies -->
@@ -94,22 +92,6 @@
 					<artifactId>jcl-over-slf4j</artifactId>
 				</exclusion>
 			</exclusions>
-		</dependency>
-		<!-- org.apache.jackrabbit.webdav requires the httpcomponents modules as `transitive static`,
-		 so the runtime module graph resolves without them (see exclusions above). Maven dependency is still mandatory
-		 for compilation: provided scope puts the modules on the module path without resolution and without leaking them into
-		 maven dependencies. -->
-		<dependency>
-			<groupId>org.apache.httpcomponents</groupId>
-			<artifactId>httpclient</artifactId>
-			<version>${httpclient.version}</version>
-			<scope>provided</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.httpcomponents</groupId>
-			<artifactId>httpcore</artifactId>
-			<version>${httpcore.version}</version>
-			<scope>provided</scope>
 		</dependency>
 
 		<!-- Logging -->

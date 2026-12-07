@@ -17,6 +17,16 @@ Serves directory contents specified by a `java.nio.file.Path` via a WebDAV servl
 </dependencies>
 ```
 
+## Java Platform Module System
+
+The jar is a named module:
+
+```java
+requires org.cryptomator.frontend.webdav.servlet;
+```
+
+It requires `jakarta.servlet` and `org.apache.jackrabbit.webdav` transitively, because their types appear in its API.
+
 ## License
 
 This project is dual-licensed under the AGPLv3 for FOSS projects as well as a commercial license for independent software vendors and resellers. If you want to use this library in applications, that are *not* licensed under the AGPL, feel free to contact our [support team](https://cryptomator.org/help/).
