@@ -54,14 +54,13 @@ class DavFile extends DavNode {
 	public void spool(OutputContext outputContext) throws IOException {
 		assert exists();
 		outputContext.setModificationTime(attr.get().lastModifiedTime().toMillis());
-		if (!outputContext.hasStream()) {
-			return;
-		}
 		outputContext.setContentType(CONTENT_TYPE_VALUE);
 		outputContext.setProperty(CONTENT_DISPOSITION_HEADER, CONTENT_DISPOSITION_VALUE);
 		outputContext.setProperty(X_CONTENT_TYPE_OPTIONS_HEADER, X_CONTENT_TYPE_OPTIONS_VALUE);
 		outputContext.setContentLength(attr.get().size());
-		Files.copy(path, outputContext.getOutputStream());
+		if (outputContext.hasStream()) { // no stream for HEAD requests
+			Files.copy(path, outputContext.getOutputStream());
+		}
 	}
 
 	@Override
