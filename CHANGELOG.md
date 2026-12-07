@@ -8,7 +8,12 @@ The changelog starts with version 1.2.10.
 Changes to prior versions can be found on the [Github release page](https://github.com/cryptomator/webdav-nio-adapter-servlet/releases).
 
 
-## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/1.2.15...HEAD)
+## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/2.0.0...HEAD)
+
+No changes yet.
+
+
+## [2.0.0](https://github.com/cryptomator/webdav-nio-adapter-servlet/releases/tag/2.0.0) - 2026-12-07
 
 ### Added
 * Module descriptor (`module-info.java`): the jar is now a named module `org.cryptomator.frontend.webdav.servlet` instead of an automatic module, exporting `org.cryptomator.webdav.core.filters` and `org.cryptomator.webdav.core.servlet` ([#139](https://github.com/cryptomator/webdav-nio-adapter-servlet/pull/139))
