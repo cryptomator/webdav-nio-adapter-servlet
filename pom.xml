@@ -23,7 +23,7 @@
 
 		<!-- dependencies -->
 		<servlet.version>6.0.0</servlet.version>
-		<jackrabbit.version>2.22.5</jackrabbit.version>
+		<jackrabbit.version>2.22.5.1</jackrabbit.version>
 		<slf4j.version>2.0.20</slf4j.version>
 
 		<!-- test dependencies -->
@@ -80,6 +80,11 @@
 					 and unused class org.apache.jackrabbit.webdav.util.LinkHeaderFieldParser -->
 					<groupId>org.apache.httpcomponents</groupId>
 					<artifactId>httpclient</artifactId>
+				</exclusion>
+				<exclusion>
+					<!-- same as httpclient: only reachable from the unused client-side classes -->
+					<groupId>org.apache.httpcomponents</groupId>
+					<artifactId>httpcore</artifactId>
 				</exclusion>
 				<exclusion>
 					<!-- not required, because commons logging is only used by excluded httpclient -->
@@ -146,13 +151,6 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-jar-plugin</artifactId>
 				<version>${mvn-jar.version}</version>
-				<configuration>
-					<archive>
-						<manifestEntries>
-							<Automatic-Module-Name>org.cryptomator.frontend.webdav.servlet</Automatic-Module-Name>
-						</manifestEntries>
-					</archive>
-				</configuration>
 			</plugin>
 			<plugin>
 				<artifactId>maven-source-plugin</artifactId>
@@ -284,7 +282,7 @@
 				<enabled>true</enabled>
 			</snapshots>
 		</repository>
-</repositories>
+	</repositories>
 
 
 </project>

@@ -12,10 +12,26 @@ Serves directory contents specified by a `java.nio.file.Path` via a WebDAV servl
   <dependency>
     <groupId>org.cryptomator</groupId>
     <artifactId>webdav-nio-adapter-servlet</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
+  </dependency>
+  <!-- not pulled in transitively (provided scope): supply the Servlet 6.0 API yourself, unless your servlet container (e.g. Jetty 12 ee10) already does -->
+  <dependency>
+    <groupId>jakarta.servlet</groupId>
+    <artifactId>jakarta.servlet-api</artifactId>
+    <version>6.0.0</version>
   </dependency>
 </dependencies>
 ```
+
+## Java Platform Module System
+
+The jar is a named module:
+
+```java
+requires org.cryptomator.frontend.webdav.servlet;
+```
+
+It requires `jakarta.servlet` and `org.apache.jackrabbit.webdav` transitively, because their types appear in its API.
 
 ## License
 
