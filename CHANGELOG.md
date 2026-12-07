@@ -10,6 +10,9 @@ Changes to prior versions can be found on the [Github release page](https://gith
 
 ## [Unreleased](https://github.com/cryptomator/webdav-nio-adapter-servlet/compare/1.2.15...HEAD)
 
+### Added
+* Module descriptor (`module-info.java`): the jar is now a named module `org.cryptomator.frontend.webdav.servlet` instead of an automatic module, exporting `org.cryptomator.webdav.core.filters` and `org.cryptomator.webdav.core.servlet` ([#139](https://github.com/cryptomator/webdav-nio-adapter-servlet/pull/139))
+
 ### Changed
 * **[BREAKING]** Update release target to JDK 25
 * **[BREAKING]** Migrate from `javax.servlet` to `jakarta.servlet` namespace, requiring a Servlet 6.0 (Jakarta EE 10) container or newer
@@ -18,7 +21,8 @@ Changes to prior versions can be found on the [Github release page](https://gith
 * `COPY` of a folder copies contained symbolic links as links instead of their targets; if a link or other special file can't be copied, it is skipped with a warning in the log
 
 ### Removed
-* Dependency `com.google.guava:guava`
+* Dependency `com.google.guava:guava` ([#139](https://github.com/cryptomator/webdav-nio-adapter-servlet/pull/139))
+* Transitive dependency `org.apache.httpcomponents:httpcore`, which was only used by the client-side classes of jackrabbit-webdav ([#139](https://github.com/cryptomator/webdav-nio-adapter-servlet/pull/139))
 
 ### Fixed
 * `PROPFIND` requests with `<propname/>` on a folder failed with an `UnsupportedOperationException`
