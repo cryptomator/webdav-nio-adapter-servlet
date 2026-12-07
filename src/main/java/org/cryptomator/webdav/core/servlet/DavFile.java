@@ -8,7 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.Strings;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.io.InputContext;
 import org.apache.jackrabbit.webdav.io.OutputContext;
@@ -29,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Objects;
 import java.util.Optional;
 
 class DavFile extends DavNode {
@@ -90,7 +90,7 @@ class DavFile extends DavNode {
 				// Overwrite header already checked by AbstractWebdavServlet#validateDestination
 				Files.move(path, dst.path, StandardCopyOption.REPLACE_EXISTING);
 			} catch (FileSystemException e) {
-				String reason = Strings.nullToEmpty(e.getReason());
+				String reason = Objects.requireNonNullElse(e.getReason(), "");
 				if (reason.contains("too long")) {
 					// Status code 414 not applictable for things other than request uris.
 					// If Destination header is too long, return status code 400:
@@ -118,7 +118,7 @@ class DavFile extends DavNode {
 				// Overwrite header already checked by AbstractWebdavServlet#validateDestination
 				Files.copy(path, dst.path, StandardCopyOption.REPLACE_EXISTING);
 			} catch (FileSystemException e) {
-				String reason = Strings.nullToEmpty(e.getReason());
+				String reason = Objects.requireNonNullElse(e.getReason(), "");
 				if (reason.contains("path too long")) {
 					// Status code 414 not applictable for things other than request uris.
 					// If Destination header is too long, return status code 400:

@@ -14,12 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.ServletInputStream;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 public class MacChunkedPutCompatibilityFilterTest {
@@ -78,6 +78,17 @@ public class MacChunkedPutCompatibilityFilterTest {
 		filter.doFilter(request, response, chain);
 
 		Mockito.verify(response).sendError(Mockito.eq(HttpServletResponse.SC_BAD_REQUEST), Mockito.anyString());
+		Mockito.verifyNoMoreInteractions(chain);
+	}
+
+	@Test
+	public void testNegativeXExpectedEntityLengthHeader() throws IOException, ServletException {
+		Mockito.doReturn("PUT").when(request).getMethod();
+		Mockito.doReturn("chunked").when(request).getHeader("Transfer-Encoding");
+		Mockito.doReturn("-1").when(request).getHeader("X-Expected-Entity-Length");
+		filter.doFilter(request, response, chain);
+
+		Mockito.verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST, "Negative X-Expected-Entity-Length");
 		Mockito.verifyNoMoreInteractions(chain);
 	}
 

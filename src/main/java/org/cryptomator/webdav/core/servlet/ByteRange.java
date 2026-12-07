@@ -5,9 +5,7 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.CharMatcher;
-import com.google.common.base.Splitter;
-
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -23,8 +21,8 @@ import java.util.List;
 class ByteRange {
 
 	private static final String RANGE_BYTE_PREFIX = "bytes=";
-	private static final char RANGE_SET_SEP = ',';
-	private static final char RANGE_SEP = '-';
+	private static final String RANGE_SET_SEP = ",";
+	private static final String RANGE_SEP = "-";
 
 	private final Long firstByte;
 	private final Long lastByte;
@@ -53,25 +51,25 @@ class ByteRange {
 
 	private static String getSingleByteRange(String headerValue) throws UnsupportedRangeException, MalformedByteRangeException {
 		final String byteRangeSet = headerValue.substring(RANGE_BYTE_PREFIX.length());
-		if (CharMatcher.whitespace().matchesAllOf(byteRangeSet)) {
+		if (byteRangeSet.isBlank()) {
 			throw new MalformedByteRangeException(); // empty string
 		}
-		List<String> byteRanges = Splitter.on(RANGE_SET_SEP).omitEmptyStrings().splitToList(byteRangeSet);
+		List<String> byteRanges = Arrays.stream(byteRangeSet.split(RANGE_SET_SEP)).filter(s -> !s.isEmpty()).toList();
 		if (byteRanges.size() == 1) {
-			return byteRanges.get(0);
+			return byteRanges.getFirst();
 		} else {
 			throw new UnsupportedRangeException(); // only a single range is expected
 		}
 	}
 
 	private static ByteRange getPositions(String byteRangeStr) throws MalformedByteRangeException {
-		final List<String> bytePos = Splitter.on(RANGE_SEP).splitToList(byteRangeStr);
-		if (bytePos.size() != 2) {
+		final String[] bytePos = byteRangeStr.split(RANGE_SEP, -1); // negative limit keeps trailing empty strings, e.g. "1000-"
+		if (bytePos.length != 2) {
 			throw new MalformedByteRangeException();
 		}
 		try {
-			Long first = bytePos.get(0).isEmpty() ? null : Long.valueOf(bytePos.get(0));
-			Long last = bytePos.get(1).isEmpty() ? null : Long.valueOf(bytePos.get(1));
+			Long first = bytePos[0].isEmpty() ? null : Long.valueOf(bytePos[0]);
+			Long last = bytePos[1].isEmpty() ? null : Long.valueOf(bytePos[1]);
 			return new ByteRange(first, last);
 		} catch (NumberFormatException e) {
 			throw new MalformedByteRangeException();

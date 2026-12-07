@@ -8,9 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.Predicates;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Iterators;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.header.IfHeader;
 import org.apache.jackrabbit.webdav.lock.ActiveLock;
@@ -21,11 +18,14 @@ import org.cryptomator.webdav.core.filters.LoggingFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Iterator;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 
@@ -37,7 +37,11 @@ public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 	private final DavResourceFactoryImpl davResourceFactory = new DavResourceFactoryImpl(this::resolveUrl);
 
 	/**
-	 * @param relativeUrl An url
+	 * Resolves a URL relative to the served root directory to a path.
+	 * <p>
+	 * The empty URL {@code ""} must resolve to the root directory itself. Requests for paths outside of it, i.e. absolute paths or paths containing {@code .} or {@code ..} segments, are answered with {@code 404 Not Found}.
+	 *
+	 * @param relativeUrl An url relative to the root directory, e.g. {@code foo/bar.txt}
 	 * @return A path
 	 * @throws IllegalArgumentException If no path could be found for the given url.
 	 */
@@ -46,16 +50,35 @@ public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 	@Override
 	protected boolean isPreconditionValid(WebdavRequest request, DavResource resource) {
 		IfHeader ifHeader = new IfHeader(request);
-		if (ifHeader.hasValue() && Iterators.all(ifHeader.getAllTokens(), Predicates.equalTo(NO_LOCK))) {
+		if (ifHeader.hasValue() && allEqual(ifHeader.getAllTokens(), NO_LOCK)) {
 			// https://tools.ietf.org/html/rfc4918#section-10.4.8:
 			// "DAV:no-lock" is known to never represent a current lock token.
 			return false;
-		} else if (ifHeader.hasValue() && Iterators.any(ifHeader.getAllNotTokens(), Predicates.equalTo(NO_LOCK))) {
+		} else if (ifHeader.hasValue() && anyEqual(ifHeader.getAllNotTokens(), NO_LOCK)) {
 			// by applying "Not" to a state token that is known not to be current, the Condition always evaluates to true.
 			return true;
 		} else {
 			return request.matchesIfHeader(resource);
 		}
+	}
+
+	// true if all elements equal the given value, including if there are none
+	private static boolean allEqual(Iterator<String> elements, String value) {
+		while (elements.hasNext()) {
+			if (!value.equals(elements.next())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean anyEqual(Iterator<String> elements, String value) {
+		while (elements.hasNext()) {
+			if (value.equals(elements.next())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
@@ -167,7 +190,7 @@ public abstract class AbstractNioWebDavServlet extends AbstractWebdavServlet {
 	private boolean hasCorrectLockTokens(DavSession session, DavResource resource) {
 		boolean access = false;
 
-		final Set<String> providedLockTokens = ImmutableSet.copyOf(session.getLockTokens());
+		final Set<String> providedLockTokens = Arrays.stream(session.getLockTokens()).collect(Collectors.toSet());
 		for (ActiveLock lock : resource.getLocks()) {
 			access |= providedLockTokens.contains(lock.getToken());
 		}

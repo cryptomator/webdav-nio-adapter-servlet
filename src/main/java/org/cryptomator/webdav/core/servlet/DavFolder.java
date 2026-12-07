@@ -8,11 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.Strings;
-import com.google.common.collect.Iterables;
-import com.google.common.io.ByteStreams;
-import com.google.common.io.MoreFiles;
-import com.google.common.io.RecursiveDeleteOption;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.io.InputContext;
 import org.apache.jackrabbit.webdav.io.OutputContext;
@@ -27,16 +22,15 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.nio.channels.Channels;
-import java.nio.channels.ReadableByteChannel;
-import java.nio.channels.WritableByteChannel;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 class DavFolder extends DavNode {
@@ -63,13 +57,13 @@ class DavFolder extends DavNode {
 
 	@Override
 	public void addMember(DavResource resource, InputContext inputContext) throws DavException {
-		if (resource instanceof DavFolder) {
-			addMemberFolder((DavFolder) resource);
-		} else if (resource instanceof DavFile) {
-			assert inputContext.hasStream();
-			addMemberFile((DavFile) resource, inputContext.getInputStream());
-		} else {
-			throw new IllegalArgumentException("Unsupported resource type: " + resource.getClass().getName());
+		switch (resource) {
+			case DavFolder folder -> addMemberFolder(folder);
+			case DavFile file -> {
+				assert inputContext.hasStream();
+				addMemberFile(file, inputContext.getInputStream());
+			}
+			case null, default -> throw new IllegalArgumentException("Unsupported resource type: " + resource.getClass().getName());
 		}
 	}
 
@@ -77,7 +71,7 @@ class DavFolder extends DavNode {
 		try {
 			Files.createDirectory(memberFolder.path);
 		} catch (FileSystemException e) {
-			String reason = Strings.nullToEmpty(e.getReason());
+			String reason = Objects.requireNonNullElse(e.getReason(), "");
 			if (reason.contains("path too long")) {
 				throw new DavException(DavServletResponse.SC_REQUEST_URI_TOO_LONG);
 			} else {
@@ -89,11 +83,11 @@ class DavFolder extends DavNode {
 	}
 
 	private void addMemberFile(DavFile memberFile, InputStream inputStream) throws DavException {
-		try (ReadableByteChannel src = Channels.newChannel(inputStream); //
-			 WritableByteChannel dst = Files.newByteChannel(memberFile.path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-			ByteStreams.copy(src, dst);
+		try (inputStream; //
+			 OutputStream out = Files.newOutputStream(memberFile.path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+			inputStream.transferTo(out);
 		} catch (FileSystemException e) {
-			String reason = Strings.nullToEmpty(e.getReason());
+			String reason = Objects.requireNonNullElse(e.getReason(), "");
 			if (reason.contains("path too long")) {
 				throw new DavException(DavServletResponse.SC_REQUEST_URI_TOO_LONG);
 			} else {
@@ -136,15 +130,15 @@ class DavFolder extends DavNode {
 		for (ActiveLock lock : member.getLocks()) {
 			member.unlock(lock.getToken());
 		}
-		if (member instanceof DavNode) {
-			removeMemberInternal((DavNode) member);
+		if (member instanceof DavNode node) {
+			removeMemberInternal(node);
 		}
 	}
 
 	public void removeMemberInternal(DavNode member) throws DavException {
 		try {
 			// The DELETE method on a collection must act as if a "Depth: infinity" header was used on it
-			MoreFiles.deleteRecursively(member.path, RecursiveDeleteOption.ALLOW_INSECURE);
+			Files.walkFileTree(member.path, new DeletingFileVisitor());
 		} catch (NoSuchFileException e) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
 		} catch (IOException e) {
@@ -156,8 +150,8 @@ class DavFolder extends DavNode {
 	public void move(DavResource destination) throws DavException {
 		if (!exists()) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
-		} else if (destination instanceof DavNode) {
-			this.moveInternal((DavNode) destination);
+		} else if (destination instanceof DavNode node) {
+			this.moveInternal(node);
 		} else {
 			throw new IllegalArgumentException("Destination not a DavFolder: " + destination.getClass().getName());
 		}
@@ -168,7 +162,7 @@ class DavFolder extends DavNode {
 			try {
 				Files.move(path, destination.path, StandardCopyOption.REPLACE_EXISTING);
 			} catch (FileSystemException e) {
-				String reason = Strings.nullToEmpty(e.getReason());
+				String reason = Objects.requireNonNullElse(e.getReason(), "");
 				if (reason.contains("path too long")) {
 					// Status code 414 not applictable for things other than request uris.
 					// If Destination header is too long, return status code 400:
@@ -189,8 +183,8 @@ class DavFolder extends DavNode {
 	public void copy(DavResource destination, boolean shallow) throws DavException {
 		if (!exists()) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
-		} else if (destination instanceof DavNode) {
-			copyInternal((DavNode) destination, shallow);
+		} else if (destination instanceof DavNode node) {
+			copyInternal(node, shallow);
 		} else {
 			throw new IllegalArgumentException("Destination not a DavNode: " + destination.getClass().getName());
 		}
@@ -216,7 +210,7 @@ class DavFolder extends DavNode {
 				Files.walkFileTree(path, new CopyingFileVisitor(path, destination.path, StandardCopyOption.REPLACE_EXISTING));
 			}
 		} catch (FileSystemException e) {
-			String reason = Strings.nullToEmpty(e.getReason());
+			String reason = Objects.requireNonNullElse(e.getReason(), "");
 			if (reason.contains("path too long")) {
 				// Status code 414 not applictable for things other than request uris.
 				// If Destination header is too long, return status code 400:
@@ -232,10 +226,10 @@ class DavFolder extends DavNode {
 
 	@Override
 	public DavPropertyName[] getPropertyNames() {
-		List<DavPropertyName> list = Arrays.asList(super.getPropertyNames());
+		List<DavPropertyName> list = new ArrayList<>(Arrays.asList(super.getPropertyNames()));
 		list.add(PROPERTY_QUOTA_AVAILABLE);
 		list.add(PROPERTY_QUOTA_USED);
-		return Iterables.toArray(list, DavPropertyName.class);
+		return list.toArray(DavPropertyName[]::new);
 	}
 
 	@Override

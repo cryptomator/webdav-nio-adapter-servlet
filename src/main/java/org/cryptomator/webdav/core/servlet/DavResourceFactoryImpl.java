@@ -8,7 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.collect.ImmutableSet;
 import org.apache.jackrabbit.webdav.*;
 import org.apache.jackrabbit.webdav.lock.LockManager;
 
@@ -22,6 +21,7 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 class DavResourceFactoryImpl implements DavResourceFactory {
@@ -37,19 +37,43 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 	}
 
 	private Path resolveUrl(String relativeUrl) throws DavException {
+		Path root;
+		Path path;
 		try {
-			return urlResolver.apply(relativeUrl);
+			root = urlResolver.apply("");
+			path = urlResolver.apply(relativeUrl);
 		} catch (IllegalArgumentException e) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND, e.getMessage(), e, null);
 		}
+		if (!isWithinRoot(root, path)) {
+			throw new DavException(DavServletResponse.SC_NOT_FOUND);
+		}
+		return path;
+	}
+
+	// prevents leaving the root via an absolute path or "." and ".." segments, which neither servlet containers nor jackrabbit reliably remove from the URL
+	static boolean isWithinRoot(Path root, Path path) {
+		// compared as absolute paths, since the empty path "" as root has a name element of its own, which the paths resolved from it don't share
+		Path absoluteRoot = root.toAbsolutePath();
+		Path absolutePath = path.toAbsolutePath();
+		if (!absolutePath.startsWith(absoluteRoot)) {
+			return false;
+		}
+		for (int i = absoluteRoot.getNameCount(); i < absolutePath.getNameCount(); i++) {
+			String name = absolutePath.getName(i).toString();
+			if (name.equals(".") || name.equals("..")) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override
 	public DavResource createResource(DavResourceLocator locator, DavServletRequest request, DavServletResponse response) throws DavException {
-		if (locator instanceof DavLocatorImpl && locator.equals(request.getRequestLocator())) {
-			return createRequestResource((DavLocatorImpl) locator, request, response);
-		} else if (locator instanceof DavLocatorImpl && locator.equals(request.getDestinationLocator())) {
-			return createDestinationResource((DavLocatorImpl) locator, request, response);
+		if (locator instanceof DavLocatorImpl impl1 && locator.equals(request.getRequestLocator())) {
+			return createRequestResource(impl1, request, response);
+		} else if (locator instanceof DavLocatorImpl impl && locator.equals(request.getDestinationLocator())) {
+			return createDestinationResource(impl, request, response);
 		} else {
 			throw new IllegalArgumentException("Unsupported locator of type " + locator.getClass());
 		}
@@ -65,12 +89,12 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 		} else if (DavMethods.METHOD_MKCOL.equals(request.getMethod())) {
 			checkPreconditionsForMkcol(p, attr);
 			return createFolder(locator, p, Optional.empty(), request.getDavSession());
-		} else if (!attr.isPresent() && DavMethods.METHOD_LOCK.equals(request.getMethod())) {
+		} else if (attr.isEmpty() && DavMethods.METHOD_LOCK.equals(request.getMethod())) {
 			// locking non-existing resources must create a non-collection resource:
 			// https://tools.ietf.org/html/rfc4918#section-9.10.4
 			// See also: DavFile#lock(...)
 			return createFile(locator, p, Optional.empty(), request.getDavSession());
-		} else if (!attr.isPresent()) {
+		} else if (attr.isEmpty()) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
 		} else if (attr.get().isDirectory()) {
 			return createFolder(locator, p, attr, request.getDavSession());
@@ -98,12 +122,12 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 
 	private DavResource createDestinationResource(DavLocatorImpl locator, DavServletRequest request, DavServletResponse response) throws DavException {
 		assert locator.equals(request.getDestinationLocator());
-		assert ImmutableSet.of(DavMethods.METHOD_MOVE, DavMethods.METHOD_COPY).contains(request.getMethod());
+		assert Set.of(DavMethods.METHOD_MOVE, DavMethods.METHOD_COPY).contains(request.getMethod());
 		Path srcP = resolveUrl(request.getRequestLocator().getResourcePath());
 		Path dstP = resolveUrl(locator.getResourcePath());
 		Optional<BasicFileAttributes> srcAttr = readBasicFileAttributes(srcP);
 		Optional<BasicFileAttributes> dstAttr = readBasicFileAttributes(dstP);
-		if (!srcAttr.isPresent()) {
+		if (srcAttr.isEmpty()) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
 		} else if (srcAttr.get().isDirectory()) {
 			return createFolder(locator, dstP, dstAttr, request.getDavSession());
@@ -114,8 +138,8 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 
 	@Override
 	public DavResource createResource(DavResourceLocator locator, DavSession session) throws DavException {
-		if (locator instanceof DavLocatorImpl) {
-			return createResourceInternal((DavLocatorImpl) locator, session);
+		if (locator instanceof DavLocatorImpl impl) {
+			return createResourceInternal(impl, session);
 		} else {
 			throw new IllegalArgumentException("Unsupported locator of type " + locator.getClass());
 		}
@@ -124,7 +148,7 @@ class DavResourceFactoryImpl implements DavResourceFactory {
 	private DavResource createResourceInternal(DavLocatorImpl locator, DavSession session) throws DavException {
 		Path p = resolveUrl(locator.getResourcePath());
 		Optional<BasicFileAttributes> attr = readBasicFileAttributes(p);
-		if (!attr.isPresent()) {
+		if (attr.isEmpty()) {
 			throw new DavException(DavServletResponse.SC_NOT_FOUND);
 		} else if (attr.get().isDirectory()) {
 			return createFolder(locator, p, attr, session);

@@ -8,7 +8,6 @@
  *******************************************************************************/
 package org.cryptomator.webdav.core.servlet;
 
-import com.google.common.base.CharMatcher;
 import org.apache.jackrabbit.webdav.DavResourceLocator;
 import org.apache.jackrabbit.webdav.util.EncodeUtil;
 
@@ -36,7 +35,7 @@ class DavLocatorImpl implements DavResourceLocator {
 		}
 		this.factory = Objects.requireNonNull(factory);
 		this.prefix = prefix;
-		this.resourcePath = CharMatcher.is('/').trimTrailingFrom(resourcePath);
+		this.resourcePath = trimTrailingSlashes(resourcePath);
 	}
 
 	public DavLocatorImpl resolveChild(String childName) {
@@ -53,7 +52,7 @@ class DavLocatorImpl implements DavResourceLocator {
 			return null;
 		} else if (resourcePath.contains("/")) {
 			// parent is a directory:
-			String parentResourcePath = resourcePath.substring(0, CharMatcher.is('/').lastIndexIn(resourcePath));
+			String parentResourcePath = resourcePath.substring(0, resourcePath.lastIndexOf('/'));
 			return factory.createResourceLocator(prefix, null, parentResourcePath);
 		} else {
 			// parent is root:
@@ -101,8 +100,16 @@ class DavLocatorImpl implements DavResourceLocator {
 		if (isCollection) {
 			return href.endsWith("/") ? href : href + "/";
 		} else {
-			return CharMatcher.is('/').trimTrailingFrom(href);
+			return trimTrailingSlashes(href);
 		}
+	}
+
+	private static String trimTrailingSlashes(String str) {
+		int end = str.length();
+		while (end > 0 && str.charAt(end - 1) == '/') {
+			end--;
+		}
+		return str.substring(0, end);
 	}
 
 	private String getHref() {
@@ -131,8 +138,7 @@ class DavLocatorImpl implements DavResourceLocator {
 
 	@Override
 	public boolean equals(Object obj) {
-		if (obj instanceof DavLocatorImpl) {
-			DavLocatorImpl other = (DavLocatorImpl) obj;
+		if (obj instanceof DavLocatorImpl other) {
 			assert this.factory != null //
 					&& this.prefix != null //
 					&& this.resourcePath != null;
